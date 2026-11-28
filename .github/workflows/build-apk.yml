@@ -25,17 +25,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Configure Android SDK
+      - name: Setup Android SDK Platform
         run: |
-          echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" >> $GITHUB_ENV
-          # Check if platforms directory exists and is accessible
-          if [ -d "/usr/lib/android-sdk/platforms" ]; then
-            echo "Android platforms directory exists"
-          else
-            echo "Android platforms directory not found, will use available tools"
+          # Install platform-tools if needed
+          mkdir -p /usr/lib/android-sdk/platforms
+          # Try sdkmanager to install platform 33
+          yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-33" 2>&1 | tail -5 || echo "sdkmanager failed, trying apt"
+          # Check if platform exists
+          if [ ! -d "/usr/lib/android-sdk/platforms/android-33" ]; then
+            # Try apt install
+            dpkg -l | grep android-sdk-platform | tail -5
           fi
-          # List available platforms
-          ls /usr/lib/android-sdk/platforms/ 2>/dev/null || echo "No platforms found"
 
       - name: Add Android platform to Capacitor
         run: npx capacitor add android 2>&1 | tail -3 || echo "Capacitor Android setup"
@@ -43,14 +43,15 @@ jobs:
       - name: Sync Android
         run: npx cap sync android 2>&1 | tail -3
 
-      - name: Build APK with Workaround
+      - name: Build APK with compileSdkWorkaround
         run: |
           cd android
           chmod +x gradlew
-          # Create local.properties pointing to existing SDK
+          # Create local.properties
           echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" > local.properties
-          # Try to build with workarounds for SDK version
-          ./gradlew assembleDebug --no-daemon 2>&1 | tail -30
+          # Update compileSdkVersion in gradle files to 30
+          sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 30/' android/app/build.gradle
+          ./gradlew assembleDebug 2>&1 | tail -20
         env:
           ANDROID_SDK_ROOT: /usr/lib/android-sdk
 
