@@ -27,15 +27,15 @@ jobs:
 
       - name: Setup Android SDK
         run: |
-          ANDROID_ROOT=/usr/lib/android-sdk
-          # Try to setup platforms directory
-          if [ ! -d "$ANDROID_ROOT/platforms" ]; then
-            mkdir -p "$ANDROID_ROOT/platforms" 2>/dev/null || echo "Cannot create platforms dir"
-          fi
-          # Try to install platform if missing
-          if [ ! -d "$ANDROID_ROOT/platforms/android-33" ]; then
-            echo "Installing platform 33..."
-            yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-33" 2>&1 | tail -3 || echo "Platform install skipped, using available"
+          # Try sdkmanager to install platform
+          yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-33" 2>&1 | tail -5 || \
+          # Fallback: try apt
+          apt-get update -qq && apt-get install -y -qq android-sdk-platform-33 2>&1 | tail -5 || echo "Using fallback"
+          
+          # Ensure platforms directory exists
+          mkdir -p /usr/lib/android-sdk/platforms
+          if [ ! -d "/usr/lib/android-sdk/platforms/android-33" ]; then
+            ln -s /usr/share/android-sdk/platforms/android-33 /usr/lib/android-sdk/platforms/android-33 2>/dev/null || echo "Using alternative setup"
           fi
 
       - name: Add Android platform to Capacitor
@@ -48,6 +48,9 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
+          # Set compileSdkVersion workaround
+          echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk"
+          # Try with ANDROID_SDK_ROOT
           ANDROID_SDK_ROOT=/usr/lib/android-sdk ./gradlew assembleDebug 2>&1 | tail -20
         env:
           ANDROID_SDK_ROOT: /usr/lib/android-sdk
