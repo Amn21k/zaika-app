@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 android {
     namespace = "com.zaika.app"
-    compileSdk = rootProject.ext.compileSdkVersion
+    compileSdkVersion 28
     defaultConfig {
         applicationId "com.zaika.app"
         minSdkVersion rootProject.ext.minSdkVersion
