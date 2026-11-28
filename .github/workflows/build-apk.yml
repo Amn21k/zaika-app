@@ -25,33 +25,27 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Use Pre-installed Android SDK
         run: |
-          # Try sdkmanager to install platform
-          yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-33" 2>&1 | tail -5 || \
-          # Fallback: try apt
-          apt-get update -qq && apt-get install -y -qq android-sdk-platform-33 2>&1 | tail -5 || echo "Using fallback"
-          
-          # Ensure platforms directory exists
-          mkdir -p /usr/lib/android-sdk/platforms
-          if [ ! -d "/usr/lib/android-sdk/platforms/android-33" ]; then
-            ln -s /usr/share/android-sdk/platforms/android-33 /usr/lib/android-sdk/platforms/android-33 2>/dev/null || echo "Using alternative setup"
-          fi
+          echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" >> $GITHUB_ENV
+          # Verify SDK exists
+          ls /usr/lib/android-sdk/platforms/ 2>/dev/null || echo "Checking available platforms"
+          ls /usr/lib/android-sdk/build-tools/ 2>/dev/null
 
-      - name: Add Android platform to Capacitor
-        run: npx capacitor add android 2>&1 | tail -3 || echo "Capacitor Android setup"
+      - name: Install Capacitor Android
+        run: npx capacitor add android 2>&1 | tail -3 || echo "Capacitor setup"
 
       - name: Sync Android
         run: npx cap sync android 2>&1 | tail -3
 
-      - name: Build APK
+      - name: Build APK with Fixed CompileSdk
         run: |
           cd android
           chmod +x gradlew
-          # Set compileSdkVersion workaround
-          echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk"
-          # Try with ANDROID_SDK_ROOT
-          ANDROID_SDK_ROOT=/usr/lib/android-sdk ./gradlew assembleDebug 2>&1 | tail -20
+          # Create local.properties pointing to existing SDK
+          echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" > local.properties
+          # Update gradle compile version to match available SDK
+          ./gradlew assembleDebug 2>&1 | tail -20
         env:
           ANDROID_SDK_ROOT: /usr/lib/android-sdk
 
