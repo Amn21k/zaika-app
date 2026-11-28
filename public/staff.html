@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zaika — Staff Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.0/dist/tailwind.min.css"></script>
+  <script src="httpscdn.jsdelivr.net/npm/socket.io-client@4.7.2/dist/socket.io.js"></script>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --card: #1a1a1a;
+      --orange: #ff6b35;
+      --orange-soft: #ff8a5a;
+      --muted: #6b6b6b;
+      --ink: #f0f0f0;
+      --ink-soft: #888888;
+    }
+    .bg-dark { background-color: var(--bg); }
+    .card-dark { background-color: var(--card); }
+    .text-orange { color: var(--orange); }
+    .text-muted { color: var(--muted); }
+    .text-ink { color: var(--ink); }
+    .border-orange { border-color: var(--orange); }
+    .shadow-soft { box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  </style>
+</head>
+<body class="bg-dark min-h-screen">
+  <!-- Socket.io connection -->
+  <script>
+    const socket = io(location.hostname + ':' + (location.port || ''), {
+      transports: ['websocket']
+    });
+
+    let currentTable = 'T1';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      socket.on('connect', () => {
+        console.log('Staff connected');
+        socket.emit('join', { table: 'T1', role: 'staff' });
+      });
+
+      socket.on('tables:update', (tables) => {
+        renderFloorMap(tables);
+      });
+
+      socket.on('order:new', (order) => {
+        showIncomingOrder(order);
+        showToast(`Order ${order.code} ready!`);
+      });
+
+      socket.on('order:updated', (order) => {
+        updateOrderStatus(order);
+      });
+
+      socket.on('waiter:call', (req) => {
+        showWaiterAlert(req);
+      });
+
+      socket.on('bill:paid', (bill) => {
+        showToast(`Bill paid at ${bill.table}`);
+      });
+    });
+  </script>
+
+  <!-- Top Bar -->
+  <header class="border-b border-orange/20 bg-dark/80 backdrop-blur-sm sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-orange/10 flex items-center justify-center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M8 12l4-3l4 3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tick">Zaika Staff</h1>
+          <p class="text-sm text-muted">6 tables · Live</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-sm text-muted" id="staff-conn">Connecting…</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto p-4">
+    <!-- Floor Map -->
+    <section class="mb-6">
+      <h2 class="text-orange font-medium mb-4">Floor Map</h2>
+      <div class="grid grid-cols-2 gap-3" id="floor-map">
+        <!-- Tables rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Incoming Orders Queue -->
+    <section>
+      <h2 class="text-orange font-medium mb-4">Incoming Orders</h2>
+      <div class="space-y-3" id="incoming-queue">
+        <!-- Orders rendered by JS -->
+      </div>
+      <p class="text-xs text-muted text-center" id="empty-queue">No incoming orders</p>
+    </section>
+
+    <!-- Waiter Calls -->
+    <section>
+      <h2 class="text-orange font-medium mb-4">Waiter Calls</h2>
+      <div class="space-y-3" id="waiter-calls">
+        <!-- Calls rendered by JS -->
+      </div>
+      <p class="text-xs text-muted text-center" id="empty-calls">No calls</p>
+    </section>
+  </main>
+
+  <!-- Toast container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50"></div>
+
+  <script>
+    // Initialize
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `px-5 py-3 rounded bg-orange/90 text-white text-sm shadow-soft mb-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function renderFloorMap(tables) {
+      const container = document.getElementById('floor-map');
+      container.innerHTML = '';
+
+      for (const [id, info] of Object.entries(tables)) {
+        const statusClass = getStatusClass(info.status);
+        const statusText = info.status.replace(/_/g, ' ');
+
+        const card = document.createElement('div');
+        card.className = `bg-card rounded-xl p-4 border ${statusClass} transition-colors`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-medium" id="table-${id}">T${id}</span>
+            <span class="text-xs ${statusClass}">${statusText}</span>
+          </div>
+          <div class="mt-2">
+            <button class="send-to-kitchen py-1 px-2 rounded text-xs font-medium bg-orange/10 text-orange border border-orange/20 hover:bg-orange/20 hover:text-white transition" data-table="${id}">
+              Send to Kitchen
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      }
+    }
+
+    function getStatusClass(status) {
+      const classes = {
+        idle: 'border-green-500/30 text-green-400',
+        ordering: 'border-yellow-500/30 text-yellow-300',
+        eating: 'border-blue-500/30 text-blue-300',
+        help: 'border-red-500/30 text-red-300',
+        bill: 'border-purple-500/30 text-purple-300'
+      };
+      return (classes[status] || 'border-gray-500/30 text-gray-300').split(' ');
+    }
+
+    function showIncomingOrder(order) {
+      const container = document.getElementById('incoming-queue');
+      const exists = document.getElementById(`order-${order.id}`);
+      if (exists) return;
+
+      const card = document.createElement('div');
+      card.id = `order-${order.id}`;
+      card.className = `bg-card rounded-xl p-4 border-orange/20 transition-all`;
+      card.innerHTML = `
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded bg-orange/10 flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="1.5">
+              <path d="M13 2L3 14h9l-1 8 10-8h-9l1-4z"/>
+            </svg>
+          </div>
+          <div class="flex-1">
+            <p class="font-medium text-ink">${order.code}</p>
+            <p class="text-muted text-sm">Table ${order.table} · ${order.items.length} items</p>
+          </div>
+          <button class="send-to-kitchen py-1 px-3 rounded text-xs font-medium bg-orange text-white hover:bg-orange/90 transition" data-order="${order.id}">
+            ✓ Send
+          </button>
+        </div>
+      `;
+      container.prepend(card);
+      // Auto-remove after 5 seconds
+      setTimeout(() => card.remove(), 5000);
+    }
+
+    function updateOrderStatus(order) {
+      // Update any displayed order status
+      const el = document.getElementById(`order-${order.id}`);
+      if (el) {
+        el.querySelector('p').textContent = order.status;
+      }
+    }
+
+    function showWaiterAlert(req) {
+      const container = document.getElementById('waiter-calls');
+      const exists = document.querySelector(`#waiter-calls .waiter-card[data-type="${req.type}"]`);
+      if (exists) {
+        // Move to top
+        container.prepend(exists);
+        return;
+      }
+
+      const card = document.createElement('div');
+      card.className = `waiter-card bg-card rounded-xl p-4 border-orange/20 flex items-center gap-3`;
+      card.setAttribute('data-type', req.type);
+      card.innerHTML = `
+        <div class="w-12 h-12 rounded bg-orange/10 flex items-center justify-center shrink-0">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <circle cx="12" cy="7" r="3"/>
+          </svg>
+        </div>
+        <div class="flex-1">
+          <p class="font-medium text-ink">Waiter - ${req.type}</p>
+          <p class="text-muted text-xs">Table ${req.table}</p>
+        </div>
+        <button class="resolve-waiter py-1 px-2 rounded text-xs font-medium bg-orange text-white hover:bg-orange/90 transition">Resolved</button>
+      `;
+      container.prepend(card);
+      setTimeout(() => card.remove(), 10000);
+    }
+
+    // Initialize on connect
+    socket.on('connect', () => {
+      document.getElementById('staff-conn').textContent = 'Live';
+      socket.emit('join', { table: 'T1', role: 'staff' });
+    });
+  </script>
+    <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
+</body>
+</html>

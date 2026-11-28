@@ -1,0 +1,479 @@
+/* ============================================================
+   Zaika — kitchen display
+   ============================================================ */
+
+body.kitchen {
+  --k-bg: #14110e;
+  --k-panel: #1e1a15;
+  --k-panel-2: #262019;
+  --k-line: #362e25;
+  --k-text: #f5ede2;
+  --k-muted: #a2958a;
+  --k-amber: #f0a02a;
+  --k-green: #5fbf8a;
+  --k-blue: #6fa8e8;
+  --k-red: #e2705e;
+
+  min-height: 100dvh;
+  background: var(--k-bg);
+  color: var(--k-text);
+}
+
+.kitchen .logo {
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------- bar */
+
+.kbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 22px;
+  background: rgba(20, 17, 14, 0.88);
+  border-bottom: 1px solid var(--k-line);
+  backdrop-filter: blur(10px);
+}
+
+.kbrand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.kbrand .logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+.kbrand b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.kbrand small {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+
+.kmeta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--k-line);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+
+.conn i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k-red);
+}
+
+.conn.online {
+  color: var(--k-green);
+  border-color: rgba(95, 191, 138, 0.3);
+}
+
+.conn.online i {
+  background: var(--k-green);
+  box-shadow: 0 0 0 0 rgba(95, 191, 138, 0.5);
+  animation: kpulse 2s infinite;
+}
+
+@keyframes kpulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(95, 191, 138, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(95, 191, 138, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(95, 191, 138, 0);
+  }
+}
+
+.clock {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--k-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sound-btn {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--k-line);
+  background: transparent;
+  color: var(--k-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.sound-btn.on {
+  color: var(--k-amber);
+  border-color: rgba(240, 160, 42, 0.35);
+}
+
+/* ---------------------------------------------------------- tabs */
+
+.ktabs {
+  position: sticky;
+  top: 65px;
+  z-index: 15;
+  display: flex;
+  gap: 8px;
+  padding: 14px 22px;
+  overflow-x: auto;
+  background: rgba(20, 17, 14, 0.9);
+  backdrop-filter: blur(8px);
+  scrollbar-width: none;
+}
+
+.ktabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ktab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--k-line);
+  background: transparent;
+  color: var(--k-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ktab .count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--k-panel-2);
+  color: var(--k-muted);
+  font-size: 11px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ktab.active {
+  background: var(--k-text);
+  border-color: var(--k-text);
+  color: var(--k-bg);
+}
+
+.ktab.active .count {
+  background: rgba(20, 17, 14, 0.12);
+  color: var(--k-bg);
+}
+
+/* ---------------------------------------------------------- board */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  padding: 10px 22px 40px;
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--k-line);
+  border-top: 4px solid var(--k-amber);
+  border-radius: 14px;
+  background: var(--k-panel);
+  animation: ticket-in 0.28s ease;
+}
+
+.ticket.preparing {
+  border-top-color: var(--k-blue);
+}
+
+.ticket.ready {
+  border-top-color: var(--k-green);
+}
+
+.ticket.fresh {
+  animation: ticket-in 0.28s ease, fresh-glow 2.4s ease 2;
+}
+
+@keyframes ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fresh-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(240, 160, 42, 0);
+  }
+  40% {
+    box-shadow: 0 0 0 3px rgba(240, 160, 42, 0.35);
+  }
+}
+
+.t-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.t-table {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 11px 5px;
+  border-radius: 9px;
+  background: var(--k-panel-2);
+  border: 1px solid var(--k-line);
+}
+
+.t-table b {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.t-table span {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+
+.t-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.t-meta b {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: var(--k-muted);
+}
+
+.t-meta span {
+  font-size: 11.5px;
+  color: var(--k-muted);
+}
+
+.t-meta span.late {
+  color: var(--k-red);
+  font-weight: 700;
+}
+
+.t-badge {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(240, 160, 42, 0.14);
+  color: var(--k-amber);
+}
+
+.ticket.preparing .t-badge {
+  background: rgba(111, 168, 232, 0.14);
+  color: var(--k-blue);
+}
+
+.ticket.ready .t-badge {
+  background: rgba(95, 191, 138, 0.14);
+  color: var(--k-green);
+}
+
+.t-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 0;
+  list-style: none;
+  border-top: 1px dashed var(--k-line);
+  border-bottom: 1px dashed var(--k-line);
+}
+
+.t-lines li {
+  display: flex;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.t-lines .q {
+  flex: 0 0 26px;
+  font-weight: 800;
+  color: var(--k-amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.t-note {
+  margin: -2px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(240, 160, 42, 0.09);
+  border: 1px dashed rgba(240, 160, 42, 0.3);
+  font-size: 12.5px;
+  color: #e8cfae;
+}
+
+.t-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.t-total {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--k-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.t-action {
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--k-amber);
+  color: #1b1206;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.t-action:active {
+  transform: scale(0.98);
+}
+
+.ticket.preparing .t-action {
+  background: var(--k-blue);
+  color: #08111e;
+}
+
+.ticket.ready .t-action {
+  background: var(--k-green);
+  color: #06170e;
+}
+
+.t-action:disabled {
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------------------- states */
+
+.kempty {
+  display: none;
+  padding: 90px 20px;
+  text-align: center;
+  color: var(--k-muted);
+}
+
+.kempty.show {
+  display: block;
+}
+
+.kempty .big {
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--k-text);
+  margin-bottom: 6px;
+}
+
+.kt-toast {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 22px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  background: var(--k-panel-2);
+  border: 1px solid var(--k-line);
+  color: var(--k-text);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.kt-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.kt-toast.error {
+  border-color: rgba(226, 112, 94, 0.5);
+  color: #ffc9c0;
+}
+
+/* ---------------------------------------------------------- responsive */
+
+@media (max-width: 720px) {
+  .kbar {
+    padding: 12px 16px;
+  }
+
+  .clock {
+    display: none;
+  }
+
+  .ktabs {
+    top: 61px;
+    padding: 12px 16px;
+  }
+
+  .board {
+    grid-template-columns: 1fr;
+    padding: 8px 16px 30px;
+  }
+}

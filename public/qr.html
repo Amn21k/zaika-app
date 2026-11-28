@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zaika — Table QR codes</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23DE7A16'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23FFF7EC' text-anchor='middle'%3EZ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="wrap qr-page">
+    <div class="page-head no-print">
+      <div>
+        <p class="eyebrow">Zaika · table service</p>
+        <h1>Table QR codes</h1>
+        <p>Print these and place one on each table. Codes point at <b id="base-url">…</b></p>
+      </div>
+      <div class="page-actions">
+        <a class="btn" href="/kitchen">Kitchen</a>
+        <button class="btn primary" id="print" type="button">Print sheet</button>
+      </div>
+    </div>
+
+    <h1 class="print-title">Zaika — scan to order</h1>
+    <div class="qr-grid" id="grid"></div>
+  </div>
+
+  <script src="/js/qr.js" defer></script>
+</body>
+</html>
