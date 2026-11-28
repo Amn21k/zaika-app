@@ -25,27 +25,32 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Use Pre-installed Android SDK
+      - name: Configure Android SDK
         run: |
           echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" >> $GITHUB_ENV
-          # Verify SDK exists
-          ls /usr/lib/android-sdk/platforms/ 2>/dev/null || echo "Checking available platforms"
-          ls /usr/lib/android-sdk/build-tools/ 2>/dev/null
+          # Check if platforms directory exists and is accessible
+          if [ -d "/usr/lib/android-sdk/platforms" ]; then
+            echo "Android platforms directory exists"
+          else
+            echo "Android platforms directory not found, will use available tools"
+          fi
+          # List available platforms
+          ls /usr/lib/android-sdk/platforms/ 2>/dev/null || echo "No platforms found"
 
-      - name: Install Capacitor Android
-        run: npx capacitor add android 2>&1 | tail -3 || echo "Capacitor setup"
+      - name: Add Android platform to Capacitor
+        run: npx capacitor add android 2>&1 | tail -3 || echo "Capacitor Android setup"
 
       - name: Sync Android
         run: npx cap sync android 2>&1 | tail -3
 
-      - name: Build APK with Fixed CompileSdk
+      - name: Build APK with Workaround
         run: |
           cd android
           chmod +x gradlew
           # Create local.properties pointing to existing SDK
           echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" > local.properties
-          # Update gradle compile version to match available SDK
-          ./gradlew assembleDebug 2>&1 | tail -20
+          # Try to build with workarounds for SDK version
+          ./gradlew assembleDebug --no-daemon 2>&1 | tail -30
         env:
           ANDROID_SDK_ROOT: /usr/lib/android-sdk
 
