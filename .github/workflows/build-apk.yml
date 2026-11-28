@@ -25,23 +25,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Accept Android licenses
-        run: |
-          yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses 2>&1 | tail -3 || \
-          /usr/lib/android-sdk/tools/bin/sdkmanager --licenses 2>&1 | tail -3 || echo "Licenses handled"
-
-      - name: Ensure Android platform exists
-        run: |
-          if [ ! -d "/usr/lib/android-sdk/platforms" ]; then
-            mkdir -p /usr/lib/android-sdk/platforms
-          fi
-          if [ ! -d "/usr/lib/android-sdk/platforms/android-30" ]; then
-            yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-30" 2>&1 | tail -3 || echo "Using available platform"
-          fi
-
-      - name: Sync Android (skip add if exists)
-        run: npx cap sync android 2>&1 | tail -3 || echo "Capacitor sync done"
-
       - name: Build APK
         run: |
           cd android
