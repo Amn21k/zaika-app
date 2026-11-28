@@ -25,23 +25,24 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Accept Android licenses
+      - name: Setup Android SDK
         run: |
-          yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses 2>&1 | tail -5 || true
-
-      - name: Install Android SDK Platform
-        run: |
-          if [ ! -d "/usr/lib/android-sdk/platforms" ]; then
-            mkdir -p /usr/lib/android-sdk/platforms
-            # Try to install platform 33
-            sdkmanager "platforms;android-33" 2>&1 | tail -5 || echo "Using available platform"
+          ANDROID_ROOT=/usr/lib/android-sdk
+          # Try to setup platforms directory
+          if [ ! -d "$ANDROID_ROOT/platforms" ]; then
+            mkdir -p "$ANDROID_ROOT/platforms" 2>/dev/null || echo "Cannot create platforms dir"
+          fi
+          # Try to install platform if missing
+          if [ ! -d "$ANDROID_ROOT/platforms/android-33" ]; then
+            echo "Installing platform 33..."
+            yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-33" 2>&1 | tail -3 || echo "Platform install skipped, using available"
           fi
 
       - name: Add Android platform to Capacitor
-        run: npx capacitor add android 2>&1 | tail -5 || echo "Capacitor Android already added"
+        run: npx capacitor add android 2>&1 | tail -3 || echo "Capacitor Android setup"
 
       - name: Sync Android
-        run: npx cap sync android 2>&1 | tail -5
+        run: npx cap sync android 2>&1 | tail -3
 
       - name: Build APK
         run: |
