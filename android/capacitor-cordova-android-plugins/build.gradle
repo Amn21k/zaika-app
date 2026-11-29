@@ -4,7 +4,7 @@ android {
     namespace = "capacitor.cordova.android.plugins"
     compileSdkVersion 36
     defaultConfig {
-        minSdkVersion 23
+        minSdkVersion 24
         targetSdkVersion 35
         versionCode 1
         versionName "1.0"
