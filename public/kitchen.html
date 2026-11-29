@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,15 +30,31 @@
   </style>
 </head>
 <body class="bg-dark min-h-screen">
+
   <!-- Socket.io connection -->
   <script>
-    const socket = io(location.hostname + ':' + (location.port || ''), {
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) {
+        const div = document.createElement('div');
+        div.className = `fixed top-4 left-1/2 -x-1/2 px-5 py-3 rounded bg-orange/90 text-white text-sm shadow-soft mb-2`;
+        div.textContent = message;
+        document.body.appendChild(div);
+        return div;
+      }
+      container.textContent = message;
+      setTimeout(() => container.remove(), 3000);
+    }
+
+    // Connect to server
+    const socket = io(location.hostname + (location.port ? ':' + location.port : ''), {
       transports: ['websocket']
     });
 
     document.addEventListener('DOMContentLoaded', () => {
       socket.on('connect', () => {
         console.log('Kitchen connected');
+        document.getElementById('kitchen-conn').textContent = 'Live';
         socket.emit('join', { role: 'kitchen' });
       });
 
@@ -55,9 +71,111 @@
         updateOrderStatus(order);
       });
     });
+
+    // Table status
+    function renderTableStatus(tables) {
+      // Simple table status rendering
+      const statuses = { T1: 'idle', T2: 'ordering', T3: 'eating', T4: 'help', T5: 'bill', T6: 'idle' };
+      for (const [id, status] of Object.entries(tables)) {
+        const el = document.getElementById(`table-status-${id}`);
+        if (el) el.className = `status-${status}`;
+      }
+    }
+
+    // Order management
+    let currentOrder = null;
+
+    function addOrderToStations(order) {
+      const { table, items, status, createdAt } = order;
+      const timestamp = new Date(createdAt).getTime();
+      const now = Date.now();
+      const ageMinutes = Math.max(0, Math.round((now - timestamp) / 60000));
+
+      const stations = { Tandoor: [], Curry: [], Drinks: [] };
+
+      items.forEach(item => {
+        if (item.station in stations) {
+          stations[item.station].push({ ...item, orderId: order.id, table, ageMinutes });
+        }
+      });
+
+      for (const [station, orderList] of Object.entries(stations)) {
+        const container = document.getElementById(`${station.toLowerCase()}-orders`);
+        if (!container) continue;
+
+        const existing = document.querySelector(`#${station.toLowerCase()}-orders .order-card[data-order="${order.id}"]`);
+        if (existing) {
+          existing.querySelector('.order-age').textContent = `${ageMinutes} min`;
+          existing.querySelector('.order-status').textContent = status;
+          continue;
+        }
+
+        const card = document.createElement('div');
+        card.className = `order-card bg-card rounded-xl p-4 border border-orange/10 hover:border-orange/20 transition-all cursor-pointer`;
+        card.setAttribute('data-order', order.id);
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded relative shrink-0" style="background: ${getStationColor(station)}">
+              <span class="absolute top-2 left-2 text-xs font-bold text-white">${order.items.length}</span>
+              <span class="absolute bottom-2 right-2 text-xs text-white">${ageMinutes}'</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-ink line-clamp-2">${items.map(i => i.name).join(', ')}</p>
+              <p class="text-muted text-sm">Table ${table} · ${ageMinutes} min ago</p>
+            </div>
+            <div class="flex gap-2">
+              <button class="mark-ready py-1 px-2 rounded text-xs font-medium bg-orange text-white hover:bg-orange/90 transition" data-order="${order.id}">Ready</button>
+            </div>
+          </div>
+        `;
+        container.prepend(card);
+      }
+
+      updateStationCounts();
+    }
+
+    function getStationColor(station) {
+      const colors = { Tandoor: '#e74c3c', Curry: '#2c3e50', Drinks: '#27ae60' };
+      return colors[station] || '#6b6b6b';
+    }
+
+    function updateStationCounts() {
+      ['tandoor', 'curry', 'drinks'].forEach(station => {
+        const count = document.querySelectorAll(`#${station}-orders .order-card`).length;
+        document.getElementById(`${station}-count`).textContent = count;
+      });
+    }
+
+    function updateOrderStatus(order) {
+      for (const station of ['Tandoor', 'Curry', 'Drinks']) {
+        const card = document.querySelector(`#${station.toLowerCase()}-orders .order-card[data-order="${order.id}"]`);
+        if (card) {
+          const statusEl = card.querySelector('.order-status');
+          if (statusEl) statusEl.textContent = order.status;
+        }
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const button = e.target.closest('.mark-ready');
+      if (!button) return;
+
+      const orderId = button.dataset.order;
+      socket.emit('mark_ready', { orderId });
+
+      const card = button.closest('.order-card');
+      if (card) {
+        const statusEl = card.querySelector('.order-status');
+        if (statusEl) statusEl.textContent = 'Ready';
+        button.textContent = 'Sent';
+        setTimeout(() => button.textContent = 'Ready', 2000);
+      }
+
+      showToast('Order marked ready');
+    });
   </script>
 
-  <!-- Top Bar -->
+  <!-- Header -->
   <header class="border-b border-orange/20 bg-dark/80 backdrop-blur-sm sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
@@ -116,7 +234,7 @@
       </div>
     </div>
 
-    <!-- Live Cooking Countdown (global) -->
+    <!-- Live Cooking Countdown -->
     <div id="countdown-screen" class="fixed inset-0 hidden items-center justify-center bg-dark/90 z-40">
       <div class="bg-card-dark rounded-2xl p-8 max-w-md w-full text-center shadow-soft">
         <h2 class="text-2xl font-bold text-orange mb-2">Order Cooking</h2>
@@ -136,165 +254,5 @@
       </div>
     </div>
   </main>
-
-  <script>
-    // Initialize
-    let currentOrder = null;
-
-    function showToast(message) {
-      const container = document.getElementById('toast-container');
-      if (!container) {
-        const div = document.createElement('div');
-        div.className = `fixed top-4 left-1/2 -x-1/2 px-5 py-3 rounded bg-orange/90 text-white text-sm shadow-soft mb-2`;
-        div.textContent = message;
-        document.body.appendChild(div);
-        container = div;
-      }
-      container.textContent = message;
-      setTimeout(() => container.remove(), 3000);
-    }
-
-    function addOrderToStations(order) {
-      const { table, items, status, createdAt } = order;
-      const timestamp = new Date(createdAt).getTime();
-      const now = Date.now();
-      const ageMinutes = Math.max(0, Math.round((now - timestamp) / 60000));
-
-      // Determine station from items
-      const stations = {
-        Tandoor: [],
-        Curry: [],
-        Drinks: []
-      };
-
-      items.forEach(item => {
-        if (item.station in stations) {
-          stations[item.station].push({ ...item, orderId: order.id, table, ageMinutes });
-        }
-      });
-
-      // Render each station
-      for (const [station, orderList] of Object.entries(stations)) {
-        const container = document.getElementById(`${station.toLowerCase()}-orders`);
-        if (!container) continue;
-
-        // Find existing order card for this order
-        const existing = document.querySelector(`#${station.toLowerCase()}-orders .order-card[data-order="${order.id}"]`);
-        if (existing) {
-          // Update existing
-          existing.querySelector('.order-age').textContent = `${ageMinutes} min`;
-          existing.querySelector('.order-status').textContent = status;
-          continue;
-        }
-
-        const card = document.createElement('div');
-        card.className = `order-card bg-card rounded-xl p-4 border border-orange/10 hover:border-orange/20 transition-all cursor-pointer`;
-        card.setAttribute('data-order', order.id);
-        card.innerHTML = `
-          <div class="flex items-start gap-3">
-          <div class="w-12 h-12 rounded relative shrink-0" style="background: ${getStationColor(station)}">
-            <span class="absolute top-2 left-2 text-xs font-bold text-white">${order.items.length}</span>
-            <span class="absolute bottom-2 right-2 text-xs text-white">${ageMinutes}'</span>
-          </div>
-            <div class="flex-1 min-w-0">
-              <p class="font-medium text-ink line-clamp-2">${items.map(i => i.name).join(', ')}</p>
-              <p class="text-muted text-sm">Table ${table} · ${ageMinutes} min ago</p>
-            </div>
-            <div class="flex gap-2">
-              <button class="mark-ready py-1 px-2 rounded text-xs font-medium bg-orange text-white hover:bg-orange/90 transition" data-order="${order.id}">Ready</button>
-            </div>
-          </div>
-        `;
-        container.prepend(card);
-      }
-
-      // Update counts
-      updateStationCounts();
-    }
-
-    function getStationColor(station) {
-      const colors = { Tandoor: '#e74c3c', Curry: '#2c3e50', Drinks: '#27ae60' };
-      return colors[station] || '#6b6b6b';
-    }
-
-    function updateStationCounts() {
-      const tandoorCount = document.querySelectorAll('#tandoor-orders .order-card').length;
-      const curryCount = document.querySelectorAll('#curry-orders .order-card').length;
-      const drinksCount = document.querySelectorAll('#drinks-orders .order-card').length;
-
-      document.getElementById('tandoor-count').textContent = tandoorCount;
-      document.getElementById('curry-count').textContent = curryCount;
-      document.getElementById('drinks-count').textContent = drinksCount;
-    }
-
-    function updateOrderStatus(order) {
-      // Update order status across all stations
-      for (const station of ['Tandoor', 'Curry', 'Drinks']) {
-        const card = document.querySelector(`#${station.toLowerCase()}-orders .order-card[data-order="${order.id}"]`);
-        if (card) {
-          const statusEl = card.querySelector('.order-status');
-          if (statusEl) statusEl.textContent = order.status;
-        }
-      }
-    }
-
-    // Mark Ready handler
-    document.addEventListener('click', (e) => {
-      const button = e.target.closest('.mark-ready');
-      if (!button) return;
-
-      const orderId = button.dataset.order;
-      socket.emit('mark_ready', { orderId });
-
-      // Update UI locally
-      const card = button.closest('.order-card');
-      if (card) {
-        const statusEl = card.querySelector('.order-status');
-        if (statusEl) statusEl.textContent = 'Ready';
-        button.textContent = 'Sent';
-        setTimeout(() => button.textContent = 'Ready', 2000);
-      }
-
-      showToast('Order marked ready');
-    });
-
-    // Countdown timer
-    let countdownInterval = null;
-
-    function startCountdown(duration = 15) {
-      let time = duration;
-      const countdownEl = document.getElementById('countdown-value');
-      const statusEl = document.getElementById('status-badge');
-      const orderNameEl = document.getElementById('countdown-order-name');
-
-      if (countdownInterval) clearInterval(countdownInterval);
-
-      countdownInterval = setInterval(() => {
-        time--;
-        countdownEl.textContent = time;
-
-        if (time <= 0) {
-          clearInterval(countdownInterval);
-          countdownEl.textContent = '0';
-          showToast('Order is ready!');
-          startCountdown(15); // Reset
-        }
-      }, 1000);
-    }
-
-    socket.on('connect', () => {
-      document.getElementById('kitchen-conn').textContent = 'Live';
-      socket.emit('join', { role: 'kitchen' });
-    });
-
-    // Handle order:updated for countdown
-    socket.on('order:updated', (order) => {
-      if (order.status === 'ready') {
-        showToast(`Order ${order.code} is ready!`);
-        startCountdown(15); // Reset countdown
-      }
-    });
-  </script>
-    <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
 </body>
 </html>

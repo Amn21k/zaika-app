@@ -1,20 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Zaika — Staff Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.0/dist/tailwind.min.css"></script>
-  <script src="httpscdn.jsdelivr.net/npm/socket.io-client@4.7.2/dist/socket.io.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/dist/socket.io.js"></script>
   <style>
     :root {
       --bg: #0d0d0d;
       --card: #1a1a1a;
       --orange: #ff6b35;
-      --orange-soft: #ff8a5a;
       --muted: #6b6b6b;
       --ink: #f0f0f0;
-      --ink-soft: #888888;
     }
     .bg-dark { background-color: var(--bg); }
     .card-dark { background-color: var(--card); }
@@ -23,45 +21,15 @@
     .text-ink { color: var(--ink); }
     .border-orange { border-color: var(--orange); }
     .shadow-soft { box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+    /* Status badges */
+    .status-idle { @apply border-green-500/30 text-green-400; }
+    .status-ordering { @apply border-yellow-500/30 text-yellow-300; }
+    .status-eating { @apply border-blue-500/30 text-blue-300; }
+    .status-help { @apply border-red-500/30 text-red-300; }
+    .status-bill { @apply border-purple-500/30 text-purple-300; }
   </style>
 </head>
 <body class="bg-dark min-h-screen">
-  <!-- Socket.io connection -->
-  <script>
-    const socket = io(location.hostname + ':' + (location.port || ''), {
-      transports: ['websocket']
-    });
-
-    let currentTable = 'T1';
-
-    document.addEventListener('DOMContentLoaded', () => {
-      socket.on('connect', () => {
-        console.log('Staff connected');
-        socket.emit('join', { table: 'T1', role: 'staff' });
-      });
-
-      socket.on('tables:update', (tables) => {
-        renderFloorMap(tables);
-      });
-
-      socket.on('order:new', (order) => {
-        showIncomingOrder(order);
-        showToast(`Order ${order.code} ready!`);
-      });
-
-      socket.on('order:updated', (order) => {
-        updateOrderStatus(order);
-      });
-
-      socket.on('waiter:call', (req) => {
-        showWaiterAlert(req);
-      });
-
-      socket.on('bill:paid', (bill) => {
-        showToast(`Bill paid at ${bill.table}`);
-      });
-    });
-  </script>
 
   <!-- Top Bar -->
   <header class="border-b border-orange/20 bg-dark/80 backdrop-blur-sm sticky top-0 z-50">
@@ -74,7 +42,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-xl font-bold tracking-tick">Zaika Staff</h1>
+          <h1 class="text-xl font-bold tracking-tight">Zaika Staff</h1>
           <p class="text-sm text-muted">6 tables · Live</p>
         </div>
       </div>
@@ -95,7 +63,7 @@
     </section>
 
     <!-- Incoming Orders Queue -->
-    <section>
+    <section class="mb-6">
       <h2 class="text-orange font-medium mb-4">Incoming Orders</h2>
       <div class="space-y-3" id="incoming-queue">
         <!-- Orders rendered by JS -->
@@ -116,8 +84,9 @@
   <!-- Toast container -->
   <div id="toast-container" class="fixed top-4 right-4 z-50"></div>
 
+  <!-- Socket.io connection -->
   <script>
-    // Initialize
+    // Initialize toast function
     function showToast(message) {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -127,6 +96,43 @@
       setTimeout(() => toast.remove(), 3000);
     }
 
+    // Connect to server
+    const socket = io(location.hostname + (location.port ? ':' + location.port : ''), {
+      transports: ['websocket']
+    });
+
+    let currentTable = 'T1';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      socket.on('connect', () => {
+        console.log('Staff connected');
+        document.getElementById('staff-conn').textContent = 'Live';
+        socket.emit('join', { table: 'T1', role: 'staff' });
+      });
+
+      socket.on('tables:update', (tables) => {
+        renderFloorMap(tables);
+      });
+
+      socket.on('order:new', (order) => {
+        showIncomingOrder(order);
+        showToast(`Order ${order.code} sent to kitchen!`);
+      });
+
+      socket.on('order:updated', (order) => {
+        updateOrderStatus(order);
+      });
+
+      socket.on('waiter:call', (req) => {
+        showWaiterAlert(req);
+      });
+
+      socket.on('bill:paid', (bill) => {
+        showToast(`Bill paid at ${bill.table}`);
+      });
+    });
+
+    // Floor map rendering
     function renderFloorMap(tables) {
       const container = document.getElementById('floor-map');
       container.innerHTML = '';
@@ -188,12 +194,10 @@
         </div>
       `;
       container.prepend(card);
-      // Auto-remove after 5 seconds
       setTimeout(() => card.remove(), 5000);
     }
 
     function updateOrderStatus(order) {
-      // Update any displayed order status
       const el = document.getElementById(`order-${order.id}`);
       if (el) {
         el.querySelector('p').textContent = order.status;
@@ -204,7 +208,6 @@
       const container = document.getElementById('waiter-calls');
       const exists = document.querySelector(`#waiter-calls .waiter-card[data-type="${req.type}"]`);
       if (exists) {
-        // Move to top
         container.prepend(exists);
         return;
       }
@@ -228,13 +231,6 @@
       container.prepend(card);
       setTimeout(() => card.remove(), 10000);
     }
-
-    // Initialize on connect
-    socket.on('connect', () => {
-      document.getElementById('staff-conn').textContent = 'Live';
-      socket.emit('join', { table: 'T1', role: 'staff' });
-    });
   </script>
-    <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
 </body>
 </html>

@@ -1,5 +1,9 @@
 {
   "appId": "com.zaika.app",
   "appName": "Zaika",
-  "webDir": "public"
+  "webDir": "public",
+  "server": {
+    "url": "https://zaika-app-li4h.onrender.com",
+    "androidScheme": "https"
+  }
 }

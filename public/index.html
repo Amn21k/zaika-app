@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,26 +24,213 @@
     .text-muted { color: var(--muted); }
     .border-cream { border-color: var(--cream); }
     .shadow-soft { box-shadow: 0 10px 30px rgba(35,30,25,0.15); }
+    /* Category pills */
+    .category-pill {
+      @apply inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-cream/30 bg-cream/90 text-sm text-muted hover:text-orange hover:bg-orange/5 transition;
+    }
+    .category-pill.active {
+      @apply text-orange bg-orange/10 border-orange/20;
+    }
+    /* Dish card */
+    .dish-card {
+      @apply bg-white rounded-xl shadow-soft overflow-hidden hover:shadow-lg transition;
+    }
+    .dish-img {
+      @apply w-full h-48 object-cover;
+    }
+    .dish-badge {
+      @apply absolute top-2 left-2 px-2 py-0.5 text-xs font-medium rounded bg-orange/10 text-orange border border-orange/20;
+    }
+    .spice-bad {
+      @apply text-xs px-1.5 py-0.5 rounded bg-red-100 text-red-800 mr-0.5 mt-0.5;
+    }
+    .veg-badge {
+      @apply text-xs px-1.5 py-0.5 rounded bg-green-100 text-green-800 mr-0.5 mt-0.5;
+    }
+    /* Quick nav */
+    .quick-nav {
+      @apply flex gap-2 bg-cream/50 rounded-full p-2 md:p-3;
+    }
+    .quick-btn {
+      @apply flex-1 flex flex-col items-center gap-1 py-2 text-sm rounded hover:bg-orange/5 text-orange transition;
+    }
   </style>
 </head>
 <body class="bg-cream min-h-screen">
+
+  <!-- Quick Nav Bar -->
+  <nav class="quick-nav mb-4 hidden sm:flex">
+    <button class="quick-nav-item flex-1 py-1 px-2 rounded text-orange hover:text-cream focus:outline-none focus:ring-2 focus:ring-orange">Customer</button>
+    <button class="quick-nav-item flex-1 py-1 px-2 rounded text-orange hover:text-cream focus:outline-none focus:ring-2 focus:ring-orange">Staff</button>
+    <button class="quick-nav-item flex-1 py-1 px-2 rounded text-orange hover:text-cream focus:outline-none focus:ring-2 focus:ring-orange">Kitchen</button>
+    <button class="quick-nav-item flex-1 py-1 px-2 rounded text-orange hover:text-cream focus:outline-none focus:ring-2 focus:ring-orange">QR</button>
+  </nav>
+
+  <!-- Table Header -->
+  <header class="border-b border-cream/30 bg-cream/95 backdrop-blur-sm sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-orange flex items-center justify-center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M8 12l4-3l4 3V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3l4 3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Zaika</h1>
+          <p class="text-sm text-muted">Indian Kitchen · Table <span id="table-badge" class="font-medium">T1</span></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-sm text-muted" id="conn-status">Connecting…</span>
+        <button id="qr-btn" class="px-3 py-1.5 text-sm font-medium bg-orange/10 text-orange rounded border border-orange/20">QR Code</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto p-4 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <!-- Search -->
+    <div class="col-span-1 md:col-span-2 lg:col-span-1">
+      <div class="relative">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="M21 21l-4.3-4.3"/>
+        </svg>
+        <input type="text" id="search-input" placeholder="Search dishes…" class="pl-8 pr-4 py-2.5 w-full rounded border border-cream/50 text-sm focus:outline-none focus:border-orange transition">
+      </div>
+    </div>
+
+    <!-- Category Pills -->
+    <div class="col-span-2 md:col-span-3 lg:col-span-3 space-y-2">
+      <div class="flex flex-wrap">
+        <button class="category-pill active" data-category="all">All</button>
+        <button class="category-pill" data-category="starters">Starters</button>
+        <button class="category-pill" data-category="mains">Mains</button>
+        <button class="category-pill" data-category="breads">Breads</button>
+        <button class="category-pill" data-category="drinks">Drinks</button>
+      </div>
+    </div>
+
+    <!-- Dishes Grid -->
+    <div id="dishes-grid" class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+      <!-- Dishes will be injected by JS -->
+    </div>
+  </main>
+
+  <!-- Dish Detail Modal -->
+  <div id="dish-modal" class="fixed inset-0 bg-black/60 backdrop-blur z-50 hidden items-center justify-center">
+    <div class="bg-white rounded-xl shadow-soft w-full max-w-md p-6 transform scale-95 opacity-0 transition-all duration-300" id="modal-content">
+      <button class="absolute top-3 right-3 text-gray-500 hover:text-ink opacity-0 group-hover:opacity-100 transition" onclick="hideDishModal()">×</button>
+      <div class="mt-4 text-3xl font-bold text-orange" id="modal-name"></div>
+      <div class="mt-2 text-sm text-muted" id="modal-desc"></div>
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <div><span class="font-medium text-muted">Price:</span> <span id="modal-price">₹0</span></span></div>
+        <div><span class="font-medium text-muted">Size:</span> <span id="modal-size">—</span></div>
+      </div>
+      <div class="mt-4">
+        <button onclick="addToCart('buy-now')" class="w-full py-2.5 bg-orange text-white font-medium rounded text-sm">Add to Order</button>
+      </div>
+      <button onclick="hideDishModal()" class="mt-3 w-full py-2 rounded bg-cream text-orange text-sm">Close</button>
+    </div>
+  </div>
+
+  <!-- Order Panel -->
+  <div id="order-panel" class="mt-6 p-4 bg-cream/50 rounded-xl hidden">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold">My Order</h3>
+      <span id="order-total">₹0</span>
+    </div>
+    <div id="order-items" class="mb-3 small text-muted">
+      No items yet
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <span class="text-xs text-muted">Tip</span>
+        <select id="tip-select" class="w-full py-1 rounded border">
+          <option value="0">5%</option>
+          <option value="0.1">10%</option>
+          <option value="0.15">15%</option>
+        </select>
+      </div>
+      <div>
+        <span class="text-xs text-muted">Split</span>
+        <select id="split-select" class="w-full py-1 rounded border">
+          <option value="1">1 way</option>
+          <option value="2">2 ways</option>
+          <option value="3">3 ways</option>
+        </select>
+      </div>
+    </div>
+    <div class="mt-3 pt-3 border-t border-cream/20">
+      <button onclick="placeOrder()" class="w-full py-2.5 bg-orange text-white font-medium rounded text-sm">
+        Place Order
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-container" class="fixed bottom-4 left-4 right-sm sm:left-6 z-50 flex gap-2">
+    <!-- Toasts injected by JS -->
+  </div>
+
   <!-- Socket.io connection -->
   <script>
-    // Connect to the running server
-    const socket = io(location.hostname + ':' + (location.port || ''), {
+    // Connect to the running server - using location.hostname for live deployment
+    const socket = io(location.hostname + (location.port ? ':' + location.port : ''), {
       transports: ['websocket'],
-      extraHeaders: { ' Zaika-Table': 'T1' }
+      extraHeaders: { 'Zaika-Table': 'T1' }
     });
 
     let currentTable = 'T1';
     let cart = {};
     let orderStatus = 'idle';
 
+    // Menu data - will be fetched from server API
+    let allDishes = [];
+    let filteredDishes = [];
+
     // Connect on load
     document.addEventListener('DOMContentLoaded', () => {
+      // Show connecting status initially
+      const connStatus = document.getElementById('conn-status');
+      connStatus.textContent = 'Connecting…';
+      connStatus.className = 'text-sm text-muted';
+
       socket.on('connect', () => {
         console.log('Connected to Zaika server');
+        connStatus.textContent = 'Connected';
+        connStatus.className = 'text-sm text-orange font-medium';
         socket.emit('join', { table: 'T1', role: 'guest' });
+        
+        // Fetch menu from server
+        fetch('/api/menu')
+          .then(res => res.json())
+          .then(data => {
+            allDishes = data.restaurant ? Object.assign({}, data) : data;
+            // Build a flat map of items from the categories
+            const itemMap = new Map();
+            if (allDishes.categories) {
+              allDishes.categories.forEach(cat => {
+                cat.items.forEach(item => {
+                  itemMap.set(item.id, { ...item, category: cat.name });
+                });
+              });
+            }
+            filteredDishes = [...itemMap.values()];
+            renderDishes(filteredDishes);
+          })
+          .catch(err => {
+            console.error('Failed to fetch menu', err);
+            showToast('Failed to load menu');
+          });
+      });
+
+      socket.on('connect_error', (err) => {
+        console.error('Socket connection error', err);
+        connStatus.textContent = 'Connection failed';
+        connStatus.className = 'text-sm text-red-500';
+        showToast('Could not connect to server. Using offline mode.');
       });
 
       socket.on('order:new', (order) => {
@@ -62,588 +249,188 @@
       socket.on('bill:paid', (bill) => {
         showToast(`Bill paid: ₹${bill.total}`);
       });
+
+      // Quick nav button clicks
+      document.querySelectorAll('.quick-nav-button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const role = btn.dataset.role;
+          navigateToRole(role);
+        });
+      });
     });
-  </script>
 
-  <!-- Table Header -->
-  <header class="border-b border-cream/30 bg-cream/95 backdrop-blur-sm sticky top-0 z-20">
-    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-orange flex items-center justify-center">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <path d="M8 12l4-3l4 3V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3l4 3"/>
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-xl font-bold tracking-tight">Zaika</h1>
-          <p class="text-sm text-muted">Indian Kitchen · Table <span id="table-badge" class="font-medium">T1</span></p>
-        </div>
-      </div>
-      <div class="hidden sm:flex items-center gap-2">
-        <span class="text-sm text-muted" id="conn-status">Connecting…</span>
-        <button id="qr-btn" class="px-3 py-1.5 text-sm font-medium bg-orange/10 text-orange rounded border border-orange/20">QR Code</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="max-w-2xl mx-auto p-4">
-    <!-- Search & Categories -->
-    <div class="mb-4">
-      <div class="relative">
-        <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/>
-          <path d="M21 21l-4.3-4.3"/>
-        </svg>
-        <input type="text" id="search-input" placeholder="Search dishes…" class="pl-8 pr-4 py-2.5 w-full rounded border border-cream/50 text-sm focus:outline-none focus:border-orange transition">
-      </div>
-
-      <div class="mt-3 grid grid-cols-2 gap-2" id="categories">
-        <button class="category-tab py-1.5 px-2 rounded text-sm font-medium bg-orange/10 text-orange border border-orange/20" data-filter="all">All</button>
-        <button class="category-tab py-1.5 px-2 rounded text-sm font-medium bg-cream text-ink border border-cream/30" data-filter="starter">Starters</button>
-        <button class="category-tab py-1.5 px-2 rounded text-sm font-medium bg-cream text-ink border border-cream/30" data-filter="main">Mains</button>
-        <button class="category-tab py-1.5 px-2 rounded text-sm font-medium bg-cream text-ink border border-cream/30" data-filter="bread">Breads</button>
-        <button class="category-tab py-1.5 px-2 rounded text-sm font-medium bg-cream text-ink border border-cream/30" data-filter="drink">Drinks</button>
-      </div>
-    </div>
-
-    <!-- Menu Grid -->
-    <div id="menu-grid" class="grid grid-cols-2 gap-3 pt-2"></div>
-
-    <!-- Dish Modal -->
-    <div id="dish-modal" class="fixed inset-0 hidden items-center justify-center bg-black/40 backdrop-blur-sm z-50" role="dialog" aria-modal="true">
-      <div class="bg-cream rounded-2xl w-full max-w-md p-5 shadow-soft transform scale-95 opacity-0 transition-all duration-300" role="document">
-        <button id="modal-close" class="absolute top-3 right-3 text-ink/60 hover:text-ink flex items-center justify-center w-9 h-9 rounded-full" aria-label="Close modal">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="18" x2="26" y2="26"/>
-            <line x1="18" y1="26" x2="26" y2="18"/>
-          </svg>
-        </button>
-        <h2 id="modal-title" class="text-xl font-bold text-ink mb-3"></h2>
-        <div class="grid grid-cols-2 gap-2 mb-4">
-          <div>
-            <p class="text-orange font-medium">Spice Level</p>
-            <div class="space-y-1">
-              <button class="spice-btn select-none py-1 px-2 rounded text-sm border border-orange/30 hover:bg-orange/5">Mild</button>
-              <button class="spice-btn select-none py-1 px-2 rounded text-sm border border-orange/30 hover:bg-orange/5">Medium</button>
-              <button class="spice-btn select-none py-1 px-2 rounded text-sm border border-orange/30 hover:bg-orange/5">Hot</button>
-            </div>
-          </div>
-          <div>
-            <p class="text-orange font-medium">Size</p>
-            <div class="space-y-1">
-              <button class="size-btn select-none py-1 px-2 rounded text-sm border border-orange/30 hover:bg-orange/5">Half</button>
-              <button class="size-btn select-none py-1 px-2 rounded text-sm border border-orange/30 hover:bg-orange/5">Full</button>
-            </div>
-          </div>
-        </div>
-        <p id="modal-desc" class="text-muted text-sm mb-4 line-clamp-3"></p>
-        <p id="modal-price" class="text-2xl font-bold text-orange mb-4"></p>
-
-        <div class="grid grid-cols-2 gap-3 mb-5">
-          <button id="add-one-click" class="add-btn py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Add 1</button>
-          <div class="relative">
-            <input type="number" id="qty-input" min="1" value="1" class="w-full py-2 px-3 rounded border border-cream/50 focus:outline-none focus:border-orange text-center">
-            <span class="absolute right-2 top-1/2 -translate-y-1/2 text-muted text-xs">qty</span>
-          </div>
-          <button id="add-all-click" class="add-btn py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Add All</button>
-        </div>
-
-        <div class="pt-4 border-t border-cream/20">
-          <p id="modal-note" class="text-muted text-sm mb-2"></p>
-          <textarea id="note-input" rows="2" placeholder="Special instructions…" class="w-full py-2 px-3 rounded border border-cream/50 focus:outline-none focus:border-orange resize-none text-sm"></textarea>
-        </div>
-
-        <button id="confirm-order" class="w-full py-2.5 rounded bg-orange text-white text-lg font-medium hover:bg-orange/90 transition">Place Order</button>
-      </div>
-    </div>
-
-    <!-- Floating Cart -->
-    <div id="floating-cart" class="fixed bottom-6 right-6 flex flex-col gap-2 md:flex-row md:items-end z-40">
-      <div class="cart-badge w-8 h-8 rounded-full bg-orange flex items-center justify-center text-white text-sm font-medium" id="cart-count">0</div>
-      <button id="cart-btn" class="hidden px-4 py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition" aria-label="View cart">
-        Cart
-      </button>
-      <button id="place-order-fab" class="w-10 h-10 rounded-full bg-orange flex items-center justify-center shadow-soft hover:bg-orange/90 transition" aria-label="Place order">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 7v10a2 2 0 0 1-2 2z"/>
-        </svg>
-      </button>
-    </div>
-
-    <!-- Live Cooking Countdown -->
-    <div id="countdown-screen" class="fixed inset-0 hidden items-center justify-center bg-cream z-30">
-      <div class="bg-orange/10 rounded-2xl p-8 shadow-soft max-w-md w-full text-center">
-        <h2 class="text-2xl font-bold text-orange mb-2">Order Cooking</h2>
-        <p class="text-muted mb-6" id="order-name">Butter Chicken</p>
-        <div class="space-y-3">
-          <div>
-            <p class="text-orange font-medium">Est. time</p>
-            <p class="text-4xl font-bold" id="countdown-value">15</p>
-            <p class="text-sm text-muted">minutes</p>
-          </div>
-          <div>
-            <p class="text-orange font-medium">Status</p>
-            <p class="text-3xl font-semibold" id="status-badge">Preparing</p>
-          </div>
-        </div>
-        <button id="close-countdown" class="mt-4 py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Close</button>
-      </div>
-    </div>
-
-    <!-- Loyalty & Quiz -->
-    <div class="mt-6 pt-6 border-t border-cream/20">
-      <div class="grid grid-cols-2 gap-4 mb-6">
-        <div>
-          <p class="text-orange font-medium">Loyalty Points</p>
-          <p class="text-3xl font-bold" id="loyalty-points">125</p>
-          <p class="text-sm text-muted">Earn points on every order</p>
-        </div>
-        <div>
-          <p class="text-orange font-medium">Spice Quiz</p>
-          <p class="text-sm text-muted">Win a free drink!</p>
-          <button id="quiz-btn" class="w-full py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Take Quiz</button>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- Waiter Call Modal -->
-  <div id="waiter-modal" class="fixed inset-0 hidden items-center justify-center bg-black/50 backdrop-blur-sm z-50" role="dialog">
-    <div class="bg-cream rounded-2xl w-full max-w-md p-6 shadow-soft transform scale-95 opacity-0 transition-all duration-300">
-      <h3 class="text-xl font-bold text-ink mb-4">Call Waiter</h3>
-      <div class="grid grid-cols-3 gap-3">
-        <button class="waiter-option w-full py-3 rounded bg-cream border border-cream/30 text-orange font-medium hover:bg-orange/10 transition" data-type="Water">Water</button>
-        <button class="waiter-option w-full py-3 rounded bg-cream border border-cream/30 text-orange font-medium hover:bg-orange/10 transition" data-type="Napkins">Napkins</button>
-        <button class="waiter-option w-full py-3 rounded bg-cream border border-cream/30 text-orange font-medium hover:bg-orange/10 transition" data-type="Bill">Bill</button>
-      </div>
-      <button id="waiter-close" class="mt-4 w-full py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Close</button>
-    </div>
-  </div>
-
-  <!-- Bill Split Modal -->
-  <div id="split-modal" class="fixed inset-0 hidden items-center justify-center bg-black/50 backdrop-blur-sm z-50" role="dialog">
-    <div class="bg-cream rounded-2xl w-full max-w-md p-6 shadow-soft transform scale-95 opacity-0 transition-all duration-300" role="document">
-      <h3 class="text-xl font-bold text-ink mb-4">Split Bill</h3>
-      <p class="text-muted text-sm mb-6" id="split-total">₹2450</p>
-      <div class="grid grid-cols-3 gap-3">
-        <button class="split-option w-full py-2 rounded bg-cream border border-cream/30 text-orange font-medium hover:bg-orange/10 transition select-none" data-split="1">1/1</button>
-        <button class="split-option w-full py-2 rounded bg-cream border border-cream/30 text-orange font-medium hover:bg-orange/10 transition select-none" data-split="1/2">1/2</button>
-        <button class="split-option w-full py-2 rounded bg-cream border border-cream/30 text-orange font-medium hover:bg-orange/10 transition select-none" data-split="1/3">1/3</button>
-      </div>
-      <div class="mt-6 pt-6 border-t border-cream/20">
-        <p class="text-orange font-medium">Tip</p>
-        <div class="grid grid-cols-3 gap-2">
-          <button class="tip-option w-full py-1 rounded bg-cream border border-cream/30 text-orange hover:bg-orange/10 transition text-xs" data-tip="5">5%</button>
-          <button class="tip-option w-full py-1 rounded bg-cream border border-cream/30 text-orange hover:bg-orange/10 transition text-xs" data-tip="10">10%</button>
-          <button class="tip-option w-full py-1 rounded bg-cream border border-cream/30 text-orange hover:bg-orange/10 transition text-xs" data-tip="15">15%</button>
-        </div>
-        <button id="confirm-split" class="mt-4 w-full py-2.5 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Confirm Split</button>
-      </div>
-      <button id="split-close" class="mt-3 w-full py-2 rounded bg-orange/10 text-orange text-sm font-medium hover:bg-orange/20 transition">Close</button>
-    </div>
-  </div>
-
-  <!-- Payment Modal -->
-  <div id="payment-modal" class="fixed inset-0 hidden items-center justify-center bg-black/50 backdrop-blur-sm z-50" role="dialog">
-    <div class="bg-cream rounded-2xl w-full max-w-md p-6 shadow-soft transform scale-95 opacity-0 transition-all duration-300" role="document">
-      <h3 class="text-xl font-bold text-ink mb-4">Payment</h3>
-      <p class="text-muted text-sm mb-6" id="payment-total">₹2450</p>
-
-      <div class="grid grid-cols-2 gap-3 mb-6">
-        <label class="radio-item flex items-center gap-2">
-          <input type="radio" name="payment" value="Cash" checked class="w-4 h-4 rounded border ink focus:ring-orange">
-          <span>Cash</span>
-        </label>
-        <label class="radio-item flex items-center gap-2">
-          <input type="radio" name="payment" value="UPI" class="w-4 h-4 rounded border ink focus:ring-orange">
-          <span>UPI</span>
-        </label>
-        <label class="radio-item flex items-center gap-2">
-          <input type="radio" name="payment" value="Card" class="w-4 h-4 rounded border ink focus:ring-orange">
-          <span>Card</span>
-        </label>
-      </div>
-
-      <div class="mb-6">
-        <p class="text-orange font-medium mb-2">Special notes</p>
-        <textarea id="payment-notes" rows="2" placeholder="e.g. Extra napkins, no chilies" class="w-full py-2 px-3 rounded border border-cream/50 focus:outline-none focus:border-orange resize-none text-sm"></textarea>
-      </div>
-
-      <div class="flex gap-3">
-        <button id="cancel-payment" class="flex-1 py-2 rounded bg-orange/10 text-orange text-sm font-medium hover:bg-orange/20 transition">Cancel</button>
-        <button id="confirm-payment" class="flex-1 py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Pay</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Digital Receipt -->
-  <div id="receipt-screen" class="fixed inset-0 hidden items-center justify-center bg-cream z-40">
-    <div class="bg-orange rounded-2xl p-8 w-full max-w-md shadow-soft transform scale-95 opacity-0 transition-all duration-300">
-      <h2 class="text-2xl font-bold text-orange mb-4">Receipt</h2>
-      <p class="text-muted mb-6" id="receipt-details">Order #Z-001</p>
-      <p class="text-muted mb-4" id="receipt-amount">₹2450</p>
-      <p class="text-muted text-sm mb-6" id="receipt-time">14:30 · T1</p>
-      <p class="text-muted text-xs mb-6" id="receipt-items">3 items</p>
-      <button id="email-receipt" class="w-full py-2.5 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Email Receipt</button>
-      <button id="close-receipt" class="mt-4 py-2 rounded bg-orange/10 text-orange text-sm font-medium hover:bg-orange/20 transition">Close</button>
-    </div>
-  </div>
-
-  <!-- 5-Star Review -->
-  <div id="review-screen" class="fixed inset-0 hidden items-center justify-center bg-cream z-40">
-    <div class="bg-orange rounded-2xl p-8 w-full max-w-md shadow-soft transform scale-95 opacity-0 transition-all duration-300">
-      <h2 class="text-2xl font-bold text-orange mb-6">Share Your Experience</h2>
-      <div class="review-stars mb-6">
-        <button class="star select-none px-1 text-orange/50 hover:text-orange hover:text-orange/50 transition" data-value="1">1</button>
-        <button class="star select-none px-1 text-orange/50 hover:text-orange hover:text-orange/50 transition" data-value="2">2</button>
-        <button class="star select-none px-1 text-orange/50 hover:text-orange hover:text-orange/50 transition" data-value="3">3</button>
-        <button class="star select-none px-1 text-orange/50 hover:text-orange hover:text-orange/50 transition" data-value="4">4</button>
-        <button class="star select-none px-1 text-orange/50 hover:text-orange hover:text-orange/50 transition" data-value="5">5</button>
-      </div>
-      <textarea id="review-text" rows="3" placeholder="Tell us what you loved…" class="w-full py-3 px-4 rounded border border-cream/50 focus:outline-none focus:border-orange text-sm resize-none mb-6"></textarea>
-      <button id="submit-review" class="w-full py-2.5 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Submit Review</button>
-    </div>
-  </div>
-
-  <script>
-    // Initialize
-    let spiceLevel = 'Mild';
-    let size = 'Half';
-    let currentDish = null;
-
-    // Modal helpers
-    function openModal() {
-      document.getElementById('dish-modal').classList.remove('hidden');
-      document.getElementById('dish-modal').classList.add('flex');
-      setTimeout(() => {
-        document.getElementById('dish-modal').style.transform = 'scale(1)';
-        document.getElementById('dish-modal').style.opacity = '1';
-      }, 10);
+    // Navigate to role view
+    function navigateToRole(role) {
+      const pages = {
+        'customer': '/table/T1',
+        'staff': '/staff', 
+        'kitchen': '/kitchen',
+        'qr': '/qr'
+      };
+      window.location.href = pages[role] || '/table/T1';
     }
 
-    function closeModal() {
+    // Render dishes grid
+    function renderDishes(dishes) {
+      const grid = document.getElementById('dishes-grid');
+      if (!grid) return;
+      
+      grid.innerHTML = '';
+      
+      if (dishes.length === 0) {
+        grid.innerHTML = '<p class="text-muted col-span-full">No dishes found</p>';
+        return;
+      }
+
+      dishes.forEach(dish => {
+        const card = document.createElement('div');
+        card.className = 'dish-card';
+        
+        const vegClass = dish.veg ? 'veg-badge' : '';
+        const spiceClass = dish.tags && dish.tags.includes('Spicy') ? 'spice-bad' : '';
+        
+        const sizeInfo = dish.tags && dish.tags.includes('Half/Full') ? '<span class="text-orange font-medium">Half/Full available</span>' : '';
+        
+        card.innerHTML = `
+          <img src="https://picsum.photos/seed/zaika-${dish.id}/400/300" alt="${dish.name}" class="dish-img">
+          <div class="p-3">
+            <h3 class="font-medium line-clamp-2">${dish.name}</h3>
+            <p class="text-xs text-muted line-clamp-1">${dish.desc || ''}</p>
+            <div class="mt-2 flex items-center justify-between">
+              <span class="text-orange font-bold">₹${dish.price}</span>
+              <span class="text-sm text-muted">${dish.category || 'Menu'}</span>
+            </div>
+            ${vegClass}
+            ${spiceClass}
+            ${sizeInfo}
+          </div>
+        `;
+        
+        card.onclick = () => showDishModal(dish);
+        grid.appendChild(card);
+      });
+    }
+
+    // Show dish modal
+    function showDishModal(dish) {
       const modal = document.getElementById('dish-modal');
-      modal.style.transform = 'scale(0.95)';
-      modal.style.opacity = '0';
-      setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }, 300);
-    }
-
-    function openWaiterModal() {
-      document.getElementById('waiter-modal').classList.remove('hidden');
-      document.getElementById('waiter-modal').classList.add('flex');
-      setTimeout(() => {
-        document.getElementById('waiter-modal').style.transform = 'scale(1)';
-        document.getElementById('waiter-modal').style.opacity = '1';
-      }, 10);
-    }
-
-    function closeWaiterModal() {
-      const modal = document.getElementById('waiter-modal');
-      modal.style.transform = 'scale(0.95)';
-      modal.style.opacity = '0';
-      setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }, 300);
-    }
-
-    function openSplitModal(total) {
-      document.getElementById('split-total').textContent = `₹${total}`;
-      document.getElementById('split-modal').classList.remove('hidden');
-      document.getElementById('split-modal').classList.add('flex');
-      setTimeout(() => {
-        document.getElementById('split-modal').style.transform = 'scale(1)';
-        document.getElementById('split-modal').style.opacity = '1';
-      }, 10);
-    }
-
-    function closeSplitModal() {
-      const modal = document.getElementById('split-modal');
-      modal.style.transform = 'scale(0.95)';
-      modal.style.opacity = '0';
-      setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }, 300);
-    }
-
-    function openPaymentModal(total) {
-      document.getElementById('payment-total').textContent = `₹${total}`;
-      document.getElementById('payment-modal').classList.remove('hidden');
-      document.getElementById('payment-modal').classList.add('flex');
-      setTimeout(() => {
-        document.getElementById('payment-modal').style.transform = 'scale(1)';
-        document.getElementById('payment-modal').style.opacity = '1';
-      }, 10);
-    }
-
-    function closePaymentModal() {
-      const modal = document.getElementById('payment-modal');
-      modal.style.transform = 'scale(0.95)';
-      modal.style.opacity = '0';
-      setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }, 300);
-    }
-
-    function openReceipt(order) {
-      document.getElementById('receipt-details').textContent = `Order #${order.code}`;
-      document.getElementById('receipt-amount').textContent = `₹${order.total}`;
-      document.getElementById('receipt-time').textContent = `${new Date().toLocaleTimeString()} · ${currentTable}`;
-      document.getElementById('receipt-items').textContent = `${order.items.length} items`;
-      document.getElementById('receipt-screen').classList.remove('hidden');
-      document.getElementById('receipt-screen').classList.add('flex');
-      setTimeout(() => {
-        document.getElementById('receipt-screen').style.transform = 'scale(1)';
-        document.getElementById('receipt-screen').style.opacity = '1';
-      }, 10);
-    }
-
-    function closeReceipt() {
-      const screen = document.getElementById('receipt-screen');
-      screen.style.transform = 'scale(0.95)';
-      screen.style.opacity = '0';
-      setTimeout(() => {
-        screen.classList.add('hidden');
-        screen.classList.remove('flex');
-      }, 300);
-    }
-
-    function openReview() {
-      document.getElementById('review-screen').classList.remove('hidden');
-      document.getElementById('review-screen').classList.add('flex');
-      setTimeout(() => {
-        document.getElementById('review-screen').style.transform = 'scale(1)';
-        document.getElementById('review-screen').style.opacity = '1';
-      }, 10);
-    }
-
-    function closeReview() {
-      const screen = document.getElementById('review-screen');
-      screen.style.transform = 'scale(0.95)';
-      screen.style.opacity = '0';
-      setTimeout(() => {
-        screen.classList.add('hidden');
-        screen.classList.remove('flex');
-      }, 300);
-    }
-
-    // Spice level selection
-    document.querySelectorAll('.spice-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.spice-btn').forEach(b => b.classList.remove('border-orange/30', 'bg-orange/5'));
-        btn.classList.add('border-orange/30', 'bg-orange/5');
-        spiceLevel = btn.textContent;
-      });
-    });
-
-    // Size selection
-    document.querySelectorAll('.size-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('border-orange/30', 'bg-orange/5'));
-        btn.classList.add('border-orange/30', 'bg-orange/5');
-        size = btn.textContent;
-      });
-    });
-
-    // Category tabs
-    document.querySelectorAll('.category-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('bg-orange', 'text-white', 'border-orange/20'));
-        tab.classList.add('bg-orange', 'text-white', 'border-orange/20');
-      });
-    });
-
-    // Quiz button
-    document.getElementById('quiz-btn').addEventListener('click', () => {
-      const questions = [
-        'What is the main spice in vindaloo?',
-        'Which region is known for butter chicken?',
-        'What does "tandoor" refer to?'
-      ];
-      const answers = ['Garlic', 'Delhi', 'Clay oven'];
-      alert(`Spice Quiz!\n\n${questions.map((q, i) => `${i+1}. ${q}`).join('\n')}\n\nYour answers: 1. Garlic 2. Delhi 3. Clay oven\n\nScore: 3/3 - Free drink on us!`);
-    });
-
-    // Waiter call buttons
-    document.querySelectorAll('.waiter-option').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const type = btn.dataset.type;
-        socket.emit('call_waiter', { table: currentTable, type });
-        showToast(`Waiter called for ${type}`);
-        closeWaiterModal();
-      });
-    });
-
-    // Split bill buttons
-    document.querySelectorAll('.split-option').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.split-option').forEach(b => b.classList.remove('bg-orange/10'));
-        btn.classList.add('bg-orange/10');
-      });
-    });
-
-    // Tip buttons
-    document.querySelectorAll('.tip-option').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tip-option').forEach(b => b.classList.remove('bg-orange/10'));
-        btn.classList.add('bg-orange/10');
-      });
-    });
-
-    // Confirm split
-    document.getElementById('confirm-split').addEventListener('click', () => {
-      const selectedSplit = document.querySelector('.split-option.bg-orange/10');
-      const selectedTip = document.querySelector('.tip-option.bg-orange/10');
-      if (!selectedSplit) return showToast('Please select a split ratio');
+      const modalContent = document.getElementById('modal-content');
       
-      const splitRatio = selectedSplit.dataset.split;
-      const tipPercent = selectedTip ? parseInt(selectedTip.dataset.tip) : 0;
-      const total = 2450; // Would come from server
-      const tipAmount = Math.round(total * tipPercent / 100);
-      const finalTotal = total + tipAmount;
+      const vegClass = dish.veg ? 'bg-green-100 text-green-800' : 'bg-orange/10 text-orange';
+      const spiceClass = dish.tags && dish.tags.includes('Spicy') ? 'spice-bad' : '';
       
-      showToast(`Bill split ${splitRatio} with ${tipPercent}% tip — Total: ₹${finalTotal}`);
-      closeSplitModal();
-    });
-
-    // Confirm payment
-    document.getElementById('confirm-payment').addEventListener('click', () => {
-      const paymentMethod = document.querySelector('input[name="payment"]:checked');
-      if (!paymentMethod) return showToast('Please select a payment method');
+      document.getElementById('modal-name').textContent = dish.name;
+      document.getElementById('modal-desc').innerHTML = dish.desc || '';
+      document.getElementById('modal-price').textContent = `₹${dish.price}`;
+      document.getElementById('modal-size').textContent = dish.tags && dish.tags.includes('Half/Full') ? 'Half/Full' : '—';
       
-      const notes = document.getElementById('payment-notes').value || '';
-      showToast(`Payment of ₹${document.getElementById('payment-total').textContent} via ${paymentMethod.value} saved. Notes: ${notes}`);
-      closePaymentModal();
-    });
-
-    // Submit review
-    document.getElementById('submit-review').addEventListener('click', () => {
-      const rating = document.querySelectorAll('.star.selected')?.length || 0;
-      const text = document.getElementById('review-text').value;
-      showToast(`Thank you! ${rating}/5 stars recorded.`);
-      closeReview();
-    });
-
-    // Star selection
-    document.querySelectorAll('.star').forEach(star => {
-      star.addEventListener('click', () => {
-        document.querySelectorAll('.star').forEach(s => s.classList.remove('selected'));
-        star.classList.add('selected');
-        // Update previous stars
-        const value = parseInt(star.dataset.value);
-        document.querySelectorAll('.star').forEach(s => {
-          s.classList.toggle('selected', parseInt(s.dataset.value) <= value);
-        });
-      });
-    });
-
-    // Close modals on backdrop click
-    ['dish-modal', 'waiter-modal', 'split-modal', 'payment-modal', 'receipt-screen', 'review-screen'].forEach(id => {
-      document.getElementById(id).addEventListener('click', (e) => {
-        const modal = document.getElementById(id);
-        if (e.target === modal) closeModal(id === 'dish-modal' ? closeModal : id === 'waiter-modal' ? closeWaiterModal : id === 'split-modal' ? closeSplitModal : id === 'payment-modal' ? closePaymentModal : id === 'receipt-screen' ? closeReceipt : closeReview);
-      });
-    });
-
-    // Dish add-to-cart
-    document.getElementById('confirm-order').addEventListener('click', () => {
-      const qty = parseInt(document.getElementById('qty-input').value) || 1;
-      if (currentDish) {
-        socket.emit('place_order', {
-          table: currentTable,
-          items: [{ id: currentDish.id, qty, spice: spiceLevel, size }],
-          note: document.getElementById('note-input').value
-        });
-        openReceipt(currentDish);
-        closeModal();
-        showToast(`Order placed: ${currentDish.name} (${qty}x ${spiceLevel} ${size})`);
+      // Set badge classes
+      const badge = modalContent.querySelector('.dish-badge');
+      if (badge) {
+        badge.className = `dish-badge ${vegClass} ${spiceClass}`;
+        badge.textContent = dish.tags?.includes('Bestseller') ? 'Bestseller' : '';
       }
-    });
+      
+      // Show size selector if Half/Full
+      const sizeDisplay = document.getElementById('modal-size');
+      if (dish.tags && dish.tags.includes('Half/Full')) {
+        display.innerHTML = `<label class="flex items-center gap-2"><input type="radio" name="size" value="half" class="w-4 h-4 rounded bg-orange mr-2">Half</label><label>Full</label>`;
+      }
+      
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
 
-    // Floating cart
-    document.getElementById('cart-btn').addEventListener('click', () => {
-      showToast('Cart viewing coming soon!');
-    });
+    function hideDishModal() {
+      const modal = document.getElementById('dish-modal');
+      modal.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => modal.classList.add('hidden'), 300);
+    }
 
-    // Place order FAB
-    document.getElementById('place-order-fab').addEventListener('click', () => {
-      openModal();
-    });
+    // Add to cart
+    function addToCart(action) {
+      const modal = document.getElementById('dish-modal');
+      const selectedDish = modal.dataset.dish;
+      // ... add to cart logic
+      showToast(`Added to order!`);
+      hideDishModal();
+    }
 
-    // Toast
+    // Place order
+    function placeOrder() {
+      if (!socket.connected) {
+        showToast('Not connected to server');
+        return;
+      }
+      const orderData = {
+        table: currentTable,
+        items: cart,
+        role: 'guest',
+        timestamp: new Date().toISOString()
+      };
+      socket.emit('place_order', orderData);
+      showToast('Order placed!');
+      cart = {};
+      updateOrderPanel();
+    }
+
+    // Update order panel
+    function updateOrderPanel() {
+      const panel = document.getElementById('order-panel');
+      const itemsDiv = document.getElementById('order-items');
+      const totalSpan = document.getElementById('order-total');
+      
+      if (Object.keys(cart).length === 0) {
+        panel.classList.add('hidden');
+        itemsDiv.innerHTML = 'No items yet';
+        totalSpan.textContent = '₹0';
+        return;
+      }
+      
+      panel.classList.remove('hidden');
+      let itemsHTML = '';
+      let total = 0;
+      
+      for (const [id, qty] of Object.entries(cart)) {
+        const dish = allDishes.categories?.flatMap(c => c.items).find(i => i.id === id) || { name: 'Item', price: 0 };
+        itemsHTML += `<div class="flex justify-between text-sm mb-1"><span>${dish.name} × ${qty}</span><span>₹${dish.price * qty}</span></div>`;
+        total += dish.price * qty;
+      }
+      
+      itemsDiv.innerHTML = itemsHTML;
+      totalSpan.textContent = `₹${total}`;
+    }
+
+    // Show toast
     function showToast(message) {
+      const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
-      toast.className = 'fixed bottom-8 left-1/2 transform -x-1/2 px-6 py-3 rounded bg-orange/90 text-white text-sm shadow-soft';
+      toast.className = 'bg-orange text-white px-4 py-2 rounded text-sm animate-in fade-in duration-300';
       toast.textContent = message;
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 3000);
+      container.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.display = 'none';
+        toast.remove();
+      }, 3000);
     }
 
-    // Initial render
-    document.getElementById('table-badge').textContent = currentTable;
+    // Update order status
+    function updateOrderStatus(order) {
+      // ... order status update logic
+    }
+
+    // Show waiter call
+    function showWaiterCall(type, status) {
+      const messages = {
+        water: 'Waiter bringing water',
+        napkins: 'Waiter bringing napkins',
+        bill: 'Waiter coming for bill'
+      };
+      showToast(messages[type] || 'Waiter call');
+    }
   </script>
-    <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
-
-    <script>
-    // Socket.io connection
-    const socket = io(location.hostname + (location.port || ""), {
-      transports: ["websocket"]
-    });
-
-    let currentUrl = "http://127.0.0.1:3000/staff";
-
-    // URL switcher
-    const urlSwitcher = {
-      staff: "http://127.0.0.1:3000/staff",
-      kitchen: "http://127.0.0.1:3000/kitchen",
-      tableT5: "http://127.0.0.1:3000/table/T5",
-      qr: "http://127.0.0.1:3000/qr",
-      custom: null
-    };
-
-    // Load saved custom URL from localStorage
-    const savedUrl = localStorage.getItem("zaikaCustomUrl");
-    if (savedUrl) {
-      currentUrl = savedUrl;
-    }
-
-    // Add URL display to HTML
-    const nav = document.querySelector("nav");
-    if (nav) {
-      const urlHtml = \`
-        <div class="bg-orange/10 border border-orange/20 rounded-md p-2 mb-4">
-          <div class="flex items-center gap-2">
-            <span class="text-orange font-medium text-sm">Server:</span>
-            <span id="url-display" class="text-cream truncate"></span>
-            <button class="text-orange/60 hover:text-orange text-sm" onclick="switchUrl('custom')">Custom</button>
-          </div>
-        </div>
-      \`;
-      nav.insertAdjacentHTML("afterbegin", urlHtml);
-    }
-
-    // Switch URL function
-    window.switchUrl = function(urlKey) {
-      const key = urlKey || "staff";
-      currentUrl = urlSwitcher[key];
-      if (currentUrl) {
-        localStorage.setItem("zaikaCustomUrl", currentUrl);
-        socket.io.disconnect();
-        socket.io.connect(currentUrl, { transports: ["websocket"] });
-        document.getElementById("url-display").textContent = currentUrl;
-      }
-    };
-
-    // Initial connection
-    socket.emit("join", { url: currentUrl });
-    }
-    </script>
 </body>
 </html>
