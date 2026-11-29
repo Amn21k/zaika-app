@@ -176,8 +176,9 @@
 
   <!-- Socket.io connection -->
   <script>
-    // Connect to the running server - using location.hostname for live deployment
-    const socket = io(location.hostname + (location.port ? ':' + location.port : ''), {
+    // Connect to the running server using configured URL from capacitor.config.json
+    const serverUrl = "https://zaika-app-li4h.onrender.com";
+    const socket = io(serverUrl, {
       transports: ['websocket'],
       extraHeaders: { 'Zaika-Table': 'T1' }
     });
