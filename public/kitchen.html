@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zaika — Kitchen Display</title>
   <script src="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.0/dist/tailwind.min.css"></script>
   <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/dist/socket.io.js"></script>
   <style>
@@ -27,232 +24,81 @@
     .text-ink { color: var(--ink); }
     .border-orange { border-color: var(--orange); }
     .shadow-soft { box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    /* Order card */
+    .order-card { @apply bg-card rounded-xl p-4 border border-orange/10 hover:border-orange/20; }
+    /* Status dot */
+    .status-dot { @apply w-2 h-2 rounded-full animate-pulse; }
+    .status-dot.offline { @apply bg-gray-500; }
   </style>
 </head>
 <body class="bg-dark min-h-screen">
 
-  <!-- Socket.io connection -->
-  <script>
-    function showToast(message) {
-      const container = document.getElementById('toast-container');
-      if (!container) {
-        const div = document.createElement('div');
-        div.className = `fixed top-4 left-1/2 -x-1/2 px-5 py-3 rounded bg-orange/90 text-white text-sm shadow-soft mb-2`;
-        div.textContent = message;
-        document.body.appendChild(div);
-        return div;
-      }
-      container.textContent = message;
-      setTimeout(() => container.remove(), 3000);
-    }
-
-    // Connect to server
-    const socket = io(location.hostname + (location.port ? ':' + location.port : ''), {
-      transports: ['websocket']
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
-      socket.on('connect', () => {
-        console.log('Kitchen connected');
-        document.getElementById('kitchen-conn').textContent = 'Live';
-        socket.emit('join', { role: 'kitchen' });
-      });
-
-      socket.on('tables:update', (tables) => {
-        renderTableStatus(tables);
-      });
-
-      socket.on('order:new', (order) => {
-        addOrderToStations(order);
-        showToast(`Order ${order.code} received`);
-      });
-
-      socket.on('order:updated', (order) => {
-        updateOrderStatus(order);
-      });
-    });
-
-    // Table status
-    function renderTableStatus(tables) {
-      // Simple table status rendering
-      const statuses = { T1: 'idle', T2: 'ordering', T3: 'eating', T4: 'help', T5: 'bill', T6: 'idle' };
-      for (const [id, status] of Object.entries(tables)) {
-        const el = document.getElementById(`table-status-${id}`);
-        if (el) el.className = `status-${status}`;
-      }
-    }
-
-    // Order management
-    let currentOrder = null;
-
-    function addOrderToStations(order) {
-      const { table, items, status, createdAt } = order;
-      const timestamp = new Date(createdAt).getTime();
-      const now = Date.now();
-      const ageMinutes = Math.max(0, Math.round((now - timestamp) / 60000));
-
-      const stations = { Tandoor: [], Curry: [], Drinks: [] };
-
-      items.forEach(item => {
-        if (item.station in stations) {
-          stations[item.station].push({ ...item, orderId: order.id, table, ageMinutes });
-        }
-      });
-
-      for (const [station, orderList] of Object.entries(stations)) {
-        const container = document.getElementById(`${station.toLowerCase()}-orders`);
-        if (!container) continue;
-
-        const existing = document.querySelector(`#${station.toLowerCase()}-orders .order-card[data-order="${order.id}"]`);
-        if (existing) {
-          existing.querySelector('.order-age').textContent = `${ageMinutes} min`;
-          existing.querySelector('.order-status').textContent = status;
-          continue;
-        }
-
-        const card = document.createElement('div');
-        card.className = `order-card bg-card rounded-xl p-4 border border-orange/10 hover:border-orange/20 transition-all cursor-pointer`;
-        card.setAttribute('data-order', order.id);
-        card.innerHTML = `
-          <div class="flex items-start gap-3">
-            <div class="w-12 h-12 rounded relative shrink-0" style="background: ${getStationColor(station)}">
-              <span class="absolute top-2 left-2 text-xs font-bold text-white">${order.items.length}</span>
-              <span class="absolute bottom-2 right-2 text-xs text-white">${ageMinutes}'</span>
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="font-medium text-ink line-clamp-2">${items.map(i => i.name).join(', ')}</p>
-              <p class="text-muted text-sm">Table ${table} · ${ageMinutes} min ago</p>
-            </div>
-            <div class="flex gap-2">
-              <button class="mark-ready py-1 px-2 rounded text-xs font-medium bg-orange text-white hover:bg-orange/90 transition" data-order="${order.id}">Ready</button>
-            </div>
-          </div>
-        `;
-        container.prepend(card);
-      }
-
-      updateStationCounts();
-    }
-
-    function getStationColor(station) {
-      const colors = { Tandoor: '#e74c3c', Curry: '#2c3e50', Drinks: '#27ae60' };
-      return colors[station] || '#6b6b6b';
-    }
-
-    function updateStationCounts() {
-      ['tandoor', 'curry', 'drinks'].forEach(station => {
-        const count = document.querySelectorAll(`#${station}-orders .order-card`).length;
-        document.getElementById(`${station}-count`).textContent = count;
-      });
-    }
-
-    function updateOrderStatus(order) {
-      for (const station of ['Tandoor', 'Curry', 'Drinks']) {
-        const card = document.querySelector(`#${station.toLowerCase()}-orders .order-card[data-order="${order.id}"]`);
-        if (card) {
-          const statusEl = card.querySelector('.order-status');
-          if (statusEl) statusEl.textContent = order.status;
-        }
-      }
-    }
-
-    document.addEventListener('click', (e) => {
-      const button = e.target.closest('.mark-ready');
-      if (!button) return;
-
-      const orderId = button.dataset.order;
-      socket.emit('mark_ready', { orderId });
-
-      const card = button.closest('.order-card');
-      if (card) {
-        const statusEl = card.querySelector('.order-status');
-        if (statusEl) statusEl.textContent = 'Ready';
-        button.textContent = 'Sent';
-        setTimeout(() => button.textContent = 'Ready', 2000);
-      }
-
-      showToast('Order marked ready');
-    });
-  </script>
+  <!-- Top Navigation -->
+  <nav class="quick-nav mb-4 hidden sm:flex flex-col sm:flex-row">
+    <button class="quick-nav-btn py-1 px-2 rounded text-orange hover:text-cream focus:outline-none focus:ring-2 focus:ring-orange">Menu</button>
+    <button class="quick-nav-btn py-1 px-2 rounded text-orange hover:text-cream focus:outline-none focus:ring-2 focus:ring-orange">Staff</button>
+    <button class="quick-nav-btn py-1 px-2 rounded text-orange hover:text-cream focus:outline-none focus:ring-2 focus:ring-orange">Kitchen</button>
+    <button class="quick-nav-btn py-1 px-2 rounded text-orange hover:text-cream focus:outline-none focus:ring-2 focus:ring-orange">QR</button>
+  </nav>
 
   <!-- Header -->
   <header class="border-b border-orange/20 bg-dark/80 backdrop-blur-sm sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-orange/10 flex items-center justify-center">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <path d="M8 12l4-3l4 3"/>
-          </svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l4-3l4 3"/></svg>
         </div>
-        <div>
-          <h1 class="text-xl font-bold tracking-tick">Zaika Kitchen</h1>
-          <p class="text-sm text-muted">Live Orders · 3 Stations</p>
-        </div>
+        <div><h1 class="text-xl font-bold tracking-tick">Zaika Kitchen</h1><p class="text-sm text-muted">Live Orders · 3 Stations</p></div>
       </div>
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-muted" id="kitchen-conn">Connecting…</span>
-      </div>
+      <div class="flex items-center gap-2"><span class="text-sm text-muted" id="kitchen-conn">Connecting…</span><span class="status-dot offline" id="kitchen-status-dot"></span></div>
     </header>
   </header>
 
-  <!-- Main Content -->
   <main class="max-w-7xl mx-auto p-4">
     <!-- Station Columns -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-      <!-- Tandoor Station -->
-      <div class="bg-card-dark rounded-2xl p-6 shadow-soft">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-orange font-bold text-lg">Tandoor</h2>
-          <span class="text-sm text-muted" id="tandoor-count">0</span>
-        </div>
-        <div class="space-y-3" id="tandoor-orders">
-          <!-- Orders rendered by JS -->
-        </div>
-      </div>
-
-      <!-- Curry Station -->
-      <div class="bg-card-dark rounded-2xl p-6 shadow-soft">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-orange font-bold text-lg">Curry</h2>
-          <span class="text-sm text-muted" id="curry-count">0</span>
-        </div>
-        <div class="space-y-3" id="curry-orders">
-          <!-- Orders rendered by JS -->
-        </div>
-      </div>
-
-      <!-- Drinks Station -->
-      <div class="bg-card-dark rounded-2xl p-6 shadow-soft">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-orange font-bold text-lg">Drinks</h2>
-          <span class="text-sm text-muted" id="drinks-count">0</span>
-        </div>
-        <div class="space-y-3" id="drinks-orders">
-          <!-- Orders rendered by JS -->
-        </div>
-      </div>
+      <div class="bg-card-dark rounded-2xl p-6 shadow-soft"><h2 class="text-orange font-bold text-lg">Tandoor</h2><span class="text-sm text-muted" id="tandoor-count">0</span><div class="space-y-3" id="tandoor-orders"></div></div>
+      <div class="bg-card-dark rounded-2xl p-6 shadow-soft"><h2 class="text-orange font-bold text-lg">Curry</h2><span class="text-sm text-muted" id="curry-count">0</span><div class="space-y-3" id="curry-orders"></div></div>
+      <div class="bg-card-dark rounded-2xl p-6 shadow-soft"><h2 class="text-orange font-bold text-lg">Drinks</h2><span class="text-sm text-muted" id="drinks-count">0</span><div class="space-y-3" id="drinks-orders"></div></div>
     </div>
 
-    <!-- Live Cooking Countdown -->
-    <div id="countdown-screen" class="fixed inset-0 hidden items-center justify-center bg-dark/90 z-40">
-      <div class="bg-card-dark rounded-2xl p-8 max-w-md w-full text-center shadow-soft">
-        <h2 class="text-2xl font-bold text-orange mb-2">Order Cooking</h2>
-        <p class="text-muted mb-6" id="countdown-order-name">Butter Chicken</p>
-        <div class="space-y-3">
-          <div>
-            <p class="text-orange font-medium">Est. time</p>
-            <p class="text-4xl font-bold" id="countdown-value">15</p>
-            <p class="text-sm text-muted">minutes</p>
-          </div>
-          <div>
-            <p class="text-orange font-medium">Status</p>
-            <p class="text-3xl font-semibold" id="status-badge">Preparing</p>
-          </div>
-        </div>
-        <button id="close-countdown" class="py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Close</button>
-      </div>
-    </div>
+    <!-- Live Countdown -->
+    <div id="countdown-screen" class="fixed inset-0 hidden items-center justify-center bg-dark/90 z-40"><div class="bg-card-dark rounded-2xl p-8 max-w-md w-full text-center shadow-soft"><h2 class="text-2xl font-bold text-orange mb-2">Order Cooking</h2><p class="text-muted mb-6" id="countdown-order-name">Butter Chicken</p><div class="space-y-3"><p class="text-orange font-medium">Est. time</p><p class="text-4xl font-bold" id="countdown-value">15</p><p class="text-sm text-muted">minutes</p></div><div><p class="text-orange font-medium">Status</p><p class="text-3xl font-semibold" id="status-badge">Preparing</p></div></div><button id="close-countdown" class="py-2 rounded bg-orange text-white text-sm font-medium hover:bg-orange/90 transition">Close</button></div></div>
   </main>
+
+  <script>
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) { const div = document.createElement('div'); div.className = `fixed top-4 left-1/2 -x-1/2 px-5 py-3 rounded bg-orange/90 text-white text-sm shadow-soft mb-2`; div.textContent = message; document.body.appendChild(div); return div; }
+      container.textContent = message; setTimeout(() => container.remove(), 3000);
+    }
+
+    function addOrderToStations(order) {
+      const {table, items, status, createdAt} = order;
+      const ageMinutes = Math.max(0, Math.round((new Date().getTime() - new Date(createdAt).getTime()) / 60000));
+      const stations = {Tandoor: [], Curry: [], Drinks: []};
+      items.forEach(item => { if (item.station in stations) stations[item.station].push({...item, orderId: order.id, table, ageMinutes}); });
+      for (const [station, orderList] of Object.entries(stations)) {
+        const container = document.getElementById(`${station.toLowerCase()}-orders`);
+        if (!container) continue;
+        const existing = document.querySelector(`#${station.toLowerCase()}-orders .order-card[data-order="${order.id}"]`);
+        if (existing) { existing.querySelector('.order-age').textContent = `${ageMinutes} min; existing.querySelector('.order-status').textContent = status; continue; }
+        const card = document.createElement('div'); card.className = 'order-card'; card.setAttribute('data-order', order.id); card.innerHTML = `<div class="flex items-start gap-3"><div class="w-12 h-12 rounded relative shrink-0" style="background: ${getStationColor(station)}"><span class="absolute top-2 left-2 text-xs font-bold text-white">${order.items.length}</span><span class="absolute bottom-2 right-2 text-xs text-white">${ageMinutes}'</span></span><div class="flex-1 min-w-0"><p class="font-medium text-ink line-clamp-2">${items.map(i => i.name).join(', ')}</p><p class="text-muted text-sm">Table ${table} · ${ageMinutes} min ago</p></div><div class="flex gap-2"><button class="mark-ready py-1 px-2 rounded text-xs font-medium bg-orange text-white hover:bg-orange/90 transition" data-order="${order.id}">Ready</button></div></div>`; container.prepend(card); }
+      updateStationCounts();
+    }
+
+    function getStationColor(station) { const colors = {Tandoor: '#e74c3c', Curry: '#2c3e50', Drinks: '#27ae60'}; return colors[station] || '#6b6b6b'; }
+
+    function updateStationCounts() { ['tandoor','curry','drinks'].forEach(s => { const count = document.querySelectorAll(`#${s}-orders .order-card`).length; document.getElementById(`${s}-count`).textContent = count; }); }
+
+    function updateOrderStatus(order) { for (const station of ['Tandoor','Curry','Drinks']) { const card = document.querySelector(`#${station.toLowerCase()}-orders .order-card[data-order="${order.id}"]`); if (card) { const statusEl = card.querySelector('.order-status'); if (statusEl) statusEl.textContent = order.status; } } }
+
+    document.addEventListener('click', (e) => { const button = e.target.closest('.mark-ready'); if (!button) return; const orderId = button.dataset.order; socket.emit('mark_ready', { orderId }); const card = button.closest('.order-card'); if (card) { const statusEl = card.querySelector('.order-status'); if (statusEl) statusEl.textContent = 'Ready'; button.textContent = 'Sent'; setTimeout(() => button.textContent = 'Ready', 2000); } showToast('Order marked ready'); });
+
+    socket = io('https://zaika-app-li4h.onrender.com', { transports: ['websocket'], timeout: 10000 });
+    document.addEventListener('DOMContentLoaded', () => { document.getElementById('kitchen-conn').textContent = 'Live'; socket.emit('join', { role: 'kitchen' }); });
+  </script>
+
+  <header class="border-b border-orange/20 bg-dark/80 backdrop-blur-sm sticky top-0 z-50"><div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-orange/10 flex items-center justify-center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l4-3l4 3"/></svg></div><div><h1 class="text-xl font-bold tracking-tick">Zaika Kitchen</h1><p class="text-sm text-muted">Live Orders · 3 Stations</p></div></div><div class="flex items-center gap-2"><span class="text-sm text-muted" id="kitchen-conn">Connecting…</span><span class="status-dot offline" id="kitchen-status-dot"></span></div></div></header>
 </body>
 </html>
